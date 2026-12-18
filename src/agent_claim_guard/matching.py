@@ -43,15 +43,37 @@ def _numbers_in(text: str) -> set[str]:
     return out
 
 
+# Endings a tool-name word may add to a stem: "send" matches "sender" and
+# "sends", "book" matches "booking", "pay" matches "payment". Anything else
+# does not match, so "book" never matches "notebook" or "bookmark".
+_STEM_SUFFIXES = ("", "s", "es", "ed", "d", "er", "ers", "ing", "ings",
+                  "ment", "ments", "ion", "ions", "al")
+
+
+def _name_tokens(tool_name: str) -> list[str]:
+    """Split a tool name into lowercase words: snake_case, kebab-case, camelCase."""
+    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", tool_name)
+    return [tok for tok in re.split(r"[^a-z]+", spaced.lower()) if tok]
+
+
+def _token_matches_stem(token: str, stem: str) -> bool:
+    return any(token == stem + suffix for suffix in _STEM_SUFFIXES)
+
+
 def _tool_matches_action(tool_name: str, verb: str) -> bool:
-    stems = ACTION_LEXICON.get(verb, ())
-    name = tool_name.lower()
-    tokens = re.split(r"[^a-z]+", name)
-    return any(
-        stem in name or any(tok.startswith(stem) or stem.startswith(tok)
-                            for tok in tokens if len(tok) >= 3)
-        for stem in stems
-    )
+    """True if a whole word of the tool name evidences the claimed verb.
+
+    Multi-word stems ("create_event") must appear as consecutive words.
+    """
+    tokens = _name_tokens(tool_name)
+    for stem in ACTION_LEXICON.get(verb, ()):
+        parts = _name_tokens(stem)
+        n = len(parts)
+        for i in range(len(tokens) - n + 1):
+            window = tokens[i:i + n]
+            if window[:-1] == parts[:-1] and _token_matches_stem(window[-1], parts[-1]):
+                return True
+    return False
 
 
 def match_claim(claim: Claim, trace: list[ToolCall], corpus: str,

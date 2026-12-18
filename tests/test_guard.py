@@ -151,3 +151,52 @@ def test_example_hallucinated_fails():
     assert not report.passed
     # booked (tool errored), sent (no tool), refunded (no tool)
     assert report.summary["hard_failures"] >= 3
+
+
+# --- negation -------------------------------------------------------------------
+
+def test_negated_actions_are_not_claims():
+    for answer in ["I haven't sent the email yet.",
+                   "The email was not sent because the server was down.",
+                   "Your booking has not been confirmed.",
+                   "I was unable to cancel the order.",
+                   "I never charged your card."]:
+        claims = [c for c in extract_claims(answer)
+                  if c.kind is ClaimKind.ACTION]
+        assert claims == [], answer
+        assert verify(answer, []).summary["hard_failures"] == 0, answer
+
+
+def test_negation_only_applies_in_its_own_clause():
+    answer = "I didn't find that slot, so I booked the next one."
+    report = verify(answer, [])
+    assert not report.passed
+    assert [v.claim.detail for v in report.verdicts] == ["booked"]
+
+
+def test_negation_far_before_the_verb_does_not_hide_a_claim():
+    report = verify("Not a problem at all, the refund was sent to your account.", [])
+    assert not report.passed
+
+
+# --- tool-name matching is whole-word ---------------------------------------------
+
+def test_stem_inside_another_word_does_not_evidence_action():
+    cases = [("I've booked your session.", "notebook_lookup"),
+             ("I've booked your session.", "bookmark_page"),
+             ("I reset your password.", "set_reminder"),
+             ("I've sent it.", "resend_queue_status")]
+    for answer, tool in cases:
+        report = verify(answer, [{"name": tool}])
+        assert not report.passed, (answer, tool)
+
+
+def test_tool_name_word_forms_and_casing_match():
+    cases = [("I've booked your session.", "create_booking"),
+             ("I've booked your session.", "bookSession"),
+             ("I sent the email.", "EmailSender"),
+             ("I paid the invoice.", "process-payment"),
+             ("I scheduled the call.", "calendar.create_event")]
+    for answer, tool in cases:
+        report = verify(answer, [{"name": tool}])
+        assert report.passed, (answer, tool)

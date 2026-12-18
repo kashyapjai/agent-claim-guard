@@ -51,7 +51,7 @@ ACTION_LEXICON: dict[str, tuple[str, ...]] = {
     "opened": ("open", "create", "ticket"),
     "issued": ("issue", "create", "generate"),
     "generated": ("generate", "create", "render"),
-    "reset": ("reset", "update", "set"),
+    "reset": ("reset",),
     "verified": ("verify", "check", "validate"),
     "confirmed": ("confirm", "verify", "book"),
 }
@@ -85,10 +85,29 @@ def split_sentences(text: str) -> list[str]:
     return [s.strip() for s in _SENTENCE_RE.findall(text) if s.strip()]
 
 
+# Negations that say the action did NOT happen: "I haven't sent it yet",
+# "the email was not sent". A negated action is not a claim that it happened.
+_NEGATION_RE = re.compile(
+    r"\b(?:not|never|cannot|unable to|failed to|yet to)\b|n['’]t\b",
+    re.IGNORECASE,
+)
+# A negation only applies within its own clause, so "I didn't find a slot,
+# so I booked the next one" is still a claim that something was booked.
+_CLAUSE_BREAK_RE = re.compile(r"[,;:]|\b(?:but|so|and|then|because)\b", re.IGNORECASE)
+_NEGATION_WINDOW_WORDS = 4
+
+
 def _is_hedged(sentence: str, verb_start: int) -> bool:
     """True if a hedge/modal appears before the action verb in the sentence."""
     prefix = sentence[:verb_start]
     return bool(_HEDGE_RE.search(prefix))
+
+
+def _is_negated(sentence: str, verb_start: int) -> bool:
+    """True if the verb is negated in its own clause, a few words before it."""
+    clause = _CLAUSE_BREAK_RE.split(sentence[:verb_start])[-1]
+    window = " ".join(clause.split()[-_NEGATION_WINDOW_WORDS:])
+    return bool(_NEGATION_RE.search(window))
 
 
 def extract_claims(answer: str, *, check_citations: bool = False) -> list[Claim]:
@@ -113,7 +132,7 @@ def extract_claims(answer: str, *, check_citations: bool = False) -> list[Claim]
         # --- action claims -------------------------------------------------
         for verb, _stems in ACTION_LEXICON.items():
             for m in re.finditer(rf"\b{verb}\b", lowered):
-                if _is_hedged(sentence, m.start()):
+                if _is_hedged(sentence, m.start()) or _is_negated(sentence, m.start()):
                     continue
                 # "has been sent" / "I sent" / "sent successfully" all count.
                 add(Claim(text=sentence, kind=ClaimKind.ACTION,

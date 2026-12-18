@@ -28,8 +28,8 @@ give a second opinion on flagged claims when `GEMINI_API_KEY` is set.
 ## Quickstart
 
 ```bash
-pip install agent-claim-guard          # core, zero dependencies
-pip install "agent-claim-guard[api]"   # + FastAPI service
+pip install git+https://github.com/kashyapjai/agent-claim-guard          # core, zero dependencies
+pip install "agent-claim-guard[api] @ git+https://github.com/kashyapjai/agent-claim-guard"   # + FastAPI service
 ```
 
 ```python
