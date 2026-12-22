@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agent-claim-guard"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Verify an AI agent's final answer against its tool-call trace: flag actions no tool performed, unsupported numbers/entities, missing citations."
 readme = "README.md"
 license = { text = "MIT" }
@@ -12,9 +12,16 @@ requires-python = ">=3.10"
 authors = [{ name = "Jai Kashyap" }]
 keywords = ["llm", "agents", "guardrails", "evals", "tool-calling", "hallucination"]
 classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Testing",
 ]
 dependencies = []
 
@@ -27,6 +34,11 @@ agent-claim-guard = "agent_claim_guard.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/kashyapjai/agent-claim-guard"
+Issues = "https://github.com/kashyapjai/agent-claim-guard/issues"
+Changelog = "https://github.com/kashyapjai/agent-claim-guard/releases"
+
+[tool.hatch.version]
+path = "src/agent_claim_guard/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_claim_guard"]
