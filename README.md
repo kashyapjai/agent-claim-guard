@@ -126,7 +126,7 @@ judge_claim("Your counsellor is Priya Sharma", trace_summary="...")
 
 ## Limitations (honest list)
 
-- **English only**, and action detection is a verb lexicon — novel phrasings
+- **English and Hinglish only**, and action detection is a verb lexicon — novel phrasings
   ("all sorted on my end!") will be missed. This is a safety net, not a
   proof of truthfulness.
 - **Numbers must match the trace literally** (after comma/decimal
